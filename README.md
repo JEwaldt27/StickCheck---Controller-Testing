@@ -29,7 +29,8 @@ Drift, circularity, latency and button mapping tests in a single HTML file. No i
 ## ⚡ Quick start
 
 ```bash
-git clone <this-repo-url>
+git clone https://github.com/JEwaldt27/StickCheck---Controller-Testing.git
+cd StickCheck---Controller-Testing
 # then just open index.html in Chrome or Edge
 ```
 
@@ -149,7 +150,7 @@ Because the whole app is `index.html` at the repo root:
 
 1. Go to **Settings → Pages** in your GitHub repository.
 2. Under **Build and deployment**, set **Source** to *Deploy from a branch*, then choose `main` and `/ (root)`.
-3. Your tester will be live at `https://<you>.github.io/<repo>/` in a minute or two. 🎉
+3. It will be live at `https://jewaldt27.github.io/StickCheck---Controller-Testing/` in a minute or two. 🎉
 
 ---
 
