@@ -33,3 +33,7 @@ Everything is in one file, `index.html`. There's nothing to install and no build
 - Browsers read controllers at about 250 Hz at most, so controllers that report faster show as roughly 250 Hz.
 - The drift and circularity ratings use rule-of-thumb thresholds, not an industry standard.
 - Saved mappings are stored per browser and per controller ID. They aren't saved when the page is opened from a `data:` URL.
+
+## License
+
+Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). You're free to use, modify and share it for any noncommercial purpose, such as personal projects, research, education or nonprofits. Commercial use isn't allowed without separate permission from the author.
