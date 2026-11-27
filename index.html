@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller Tester</title>
+<style>
+  :root {
+    --bg: #111418;
+    --panel: #1a1f26;
+    --line: #2c333d;
+    --text: #d8dee6;
+    --dim: #7c8794;
+    --on: #3ddc97;
+    --mid: #f5c451;
+    --btn: #262d37;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, Segoe UI, sans-serif;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 14px 20px; border-bottom: 1px solid var(--line);
+  }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  select, button, input[type=range] { font: inherit; }
+  select, button {
+    background: var(--btn); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 10px; cursor: pointer;
+  }
+  button:hover { border-color: var(--dim); }
+  .status { color: var(--dim); }
+  .status.ok { color: var(--on); }
+  main {
+    display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; padding: 16px 20px;
+  }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+  }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 0 0 10px; font-weight: 600; }
+  #empty {
+    text-align: center; padding: 80px 20px; color: var(--dim);
+  }
+  #empty strong { color: var(--text); display: block; font-size: 18px; margin-bottom: 6px; }
+  svg { width: 100%; height: auto; display: block; }
+  .pad-body { fill: #20262f; stroke: var(--line); stroke-width: 2; }
+  .b { fill: var(--btn); stroke: #3a4350; stroke-width: 1.5; transition: fill 40ms; }
+  .b.on { fill: var(--on); stroke: var(--on); }
+  .lbl { fill: var(--dim); font-size: 13px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .b.on + .lbl, .lbl.on { fill: #0b0f13; }
+  .stick-ring { fill: #171b21; stroke: #3a4350; stroke-width: 1.5; }
+  .stick-dz { fill: none; stroke: #3a4350; stroke-dasharray: 3 3; }
+  .stick-trail { fill: none; stroke: var(--mid); stroke-opacity: .35; stroke-width: 1.5; }
+  .stick-dot { fill: var(--text); }
+  .stick-dot.on { fill: var(--on); }
+  .trig-bg { fill: #171b21; stroke: #3a4350; }
+  .trig-fill { fill: var(--mid); }
+  .row { display: grid; grid-template-columns: 70px 1fr 64px; gap: 8px; align-items: center; margin: 4px 0; font-variant-numeric: tabular-nums; }
+  .bar { position: relative; height: 10px; background: #171b21; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  .bar > i { position: absolute; top: 0; bottom: 0; background: var(--mid); }
+  .bar.axis::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--dim); }
+  .val { text-align: right; color: var(--dim); font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .grid-btns { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  .chip { text-align: center; padding: 6px 0; border-radius: 6px; background: var(--btn); border: 1px solid var(--line); font-family: ui-monospace, Consolas, monospace; font-size: 12px; position: relative; overflow: hidden; }
+  .chip i { position: absolute; left: 0; bottom: 0; right: 0; background: var(--on); opacity: .35; }
+  .chip.on { background: var(--on); color: #0b0f13; border-color: var(--on); }
+  #log { height: 220px; overflow-y: auto; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--dim); }
+  #log div.press { color: var(--on); }
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  .ctrls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .meta { font-size: 12px; color: var(--dim); word-break: break-all; margin-top: 10px; }
+  label { color: var(--dim); display: flex; gap: 8px; align-items: center; }
+  #driftMsg { margin: 10px 0 4px; color: var(--dim); }
+  #driftMsg.active { color: var(--mid); font-weight: 600; }
+  .drift-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+  .drift-card { text-align: center; }
+  .drift-card canvas { width: 130px; height: 130px; background: #171b21; border: 1px solid var(--line); border-radius: 8px; }
+  .drift-card .name { color: var(--dim); font-size: 12px; margin-bottom: 4px; }
+  .drift-card .stats { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--dim); text-align: left; margin-top: 6px; line-height: 1.6; }
+  .verdict { font-weight: 700; font-size: 13px; margin-top: 4px; }
+  .verdict.good { color: var(--on); }
+  .verdict.slight { color: var(--mid); }
+  .verdict.bad { color: #ff6b6b; }
+  .lat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 700px) { .lat-grid { grid-template-columns: 1fr; } }
+  .lat-grid h3 { font-size: 12px; color: var(--text); margin: 0 0 8px; font-weight: 600; }
+  .big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .big small { font-size: 13px; color: var(--dim); font-weight: 400; }
+  .lat-stats { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--dim); line-height: 1.6; margin-top: 6px; }
+  .react { height: 92px; border-radius: 8px; display: flex; align-items: center; justify-content: center; text-align: center;
+    cursor: pointer; user-select: none; font-weight: 700; border: 1px solid var(--line); background: var(--btn); }
+  .react.wait { background: #3b2323; color: #ffb4b4; border-color: #5a3030; }
+  .react.go { background: var(--on); color: #0b0f13; border-color: var(--on); }
+  .react.early { background: #4a3a14; color: var(--mid); }
+  table.trig { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  table.trig th, table.trig td { padding: 3px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+  table.trig th:first-child, table.trig td:first-child { text-align: left; color: var(--dim); font-weight: 400; }
+  .note { font-size: 12px; color: var(--dim); margin: 12px 0 0; }
+  .circ-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+  .circ-card { display: flex; gap: 14px; align-items: flex-start; }
+  .circ-card canvas { width: 200px; height: 200px; flex: none; background: #171b21; border: 1px solid var(--line); border-radius: 8px; }
+  @media (max-width: 1250px) { .circ-grid { grid-template-columns: 1fr; } }
+  .target { stroke: var(--mid) !important; stroke-width: 4 !important; animation: pulse 0.9s ease-in-out infinite; }
+  @keyframes pulse { 50% { stroke-opacity: 0.25; } }
+  .map-prompt { font-size: 20px; font-weight: 700; margin: 12px 0 4px; min-height: 28px; }
+  .maptable { margin-top: 10px; }
+  .maptable tr.diff td { color: var(--mid); font-weight: 600; }
+  .maptable td, .maptable th { text-align: left !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Controller Tester</h1>
+  <select id="padSelect" hidden></select>
+  <span id="status" class="status">No controller detected</span>
+  <span style="flex:1"></span>
+  <label>Deadzone <input id="dz" type="range" min="0" max="0.3" step="0.01" value="0.08"> <span id="dzVal">0.08</span></label>
+</header>
+
+<main>
+  <div class="side">
+  <section class="panel">
+    <div id="empty">
+      <strong>Connect a controller and press any button</strong>
+      Browsers only expose a gamepad after it sends an input.
+    </div>
+    <svg id="pad" viewBox="0 0 800 480" hidden>
+      <!-- body -->
+      <path class="pad-body" d="M190 90 H610 C700 90 760 160 780 260 C800 360 790 450 720 460 C660 468 620 420 580 370 H220 C180 420 140 468 80 460 C10 450 0 360 20 260 C40 160 100 90 190 90 Z"/>
+
+      <!-- triggers (LT/RT analog) -->
+      <rect id="trigBgL" class="trig-bg" x="150" y="10" width="120" height="26" rx="6"/>
+      <rect id="trigL" class="trig-fill" x="150" y="10" width="0" height="26" rx="6"/>
+      <text class="lbl" x="210" y="23">LT</text>
+      <rect id="trigBgR" class="trig-bg" x="530" y="10" width="120" height="26" rx="6"/>
+      <rect id="trigR" class="trig-fill" x="530" y="10" width="0" height="26" rx="6"/>
+      <text class="lbl" x="590" y="23">RT</text>
+
+      <!-- bumpers -->
+      <rect class="b" data-b="4" x="150" y="48" width="120" height="28" rx="10"/><text class="lbl" x="210" y="62">LB</text>
+      <rect class="b" data-b="5" x="530" y="48" width="120" height="28" rx="10"/><text class="lbl" x="590" y="62">RB</text>
+
+      <!-- left stick -->
+      <g id="stickL" transform="translate(200 210)">
+        <circle class="stick-ring" r="58"/>
+        <circle class="stick-dz" r="5"/>
+        <polyline class="stick-trail" points=""/>
+        <circle class="b" data-b="10" r="22" style="opacity:.0"/>
+        <circle class="stick-dot" r="16"/>
+      </g>
+
+      <!-- dpad -->
+      <g transform="translate(290 320)">
+        <rect class="b" data-b="12" x="-18" y="-62" width="36" height="42" rx="5"/>
+        <rect class="b" data-b="13" x="-18" y="20"  width="36" height="42" rx="5"/>
+        <rect class="b" data-b="14" x="-62" y="-18" width="42" height="36" rx="5"/>
+        <rect class="b" data-b="15" x="20"  y="-18" width="42" height="36" rx="5"/>
+      </g>
+
+      <!-- center buttons -->
+      <rect class="b" data-b="8" x="330" y="190" width="44" height="22" rx="11"/><text class="lbl" x="352" y="201" style="font-size:10px">BACK</text>
+      <rect class="b" data-b="9" x="426" y="190" width="44" height="22" rx="11"/><text class="lbl" x="448" y="201" style="font-size:10px">START</text>
+      <circle class="b" data-b="16" cx="400" cy="145" r="20"/><text class="lbl" x="400" y="145" style="font-size:10px">HOME</text>
+      <circle class="b" data-b="17" cx="400" cy="245" r="12"/>
+
+      <!-- face buttons -->
+      <g transform="translate(600 210)">
+        <circle class="b" data-b="3" cx="0"   cy="-48" r="22"/><text class="lbl" x="0"   y="-48">Y</text>
+        <circle class="b" data-b="0" cx="0"   cy="48"  r="22"/><text class="lbl" x="0"   y="48">A</text>
+        <circle class="b" data-b="2" cx="-48" cy="0"   r="22"/><text class="lbl" x="-48" y="0">X</text>
+        <circle class="b" data-b="1" cx="48"  cy="0"   r="22"/><text class="lbl" x="48"  y="0">B</text>
+      </g>
+
+      <!-- right stick -->
+      <g id="stickR" transform="translate(510 320)">
+        <circle class="stick-ring" r="58"/>
+        <circle class="stick-dz" r="5"/>
+        <polyline class="stick-trail" points=""/>
+        <circle class="b" data-b="11" r="22" style="opacity:0"/>
+        <circle class="stick-dot" r="16"/>
+      </g>
+    </svg>
+    <div id="meta" class="meta"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Latency &amp; timing</h2>
+    <div class="lat-grid">
+      <div>
+        <h3>Report rate</h3>
+        <div class="big" id="rateHz">–</div>
+        <div class="lat-stats" id="rateStats">Keep moving a stick to measure.</div>
+      </div>
+      <div>
+        <h3>Button reaction test (5 rounds)</h3>
+        <div id="reactBox" class="react">Click here to start</div>
+        <div class="lat-stats" id="reactStats"></div>
+      </div>
+      <div>
+        <h3>Trigger response</h3>
+        <table class="trig">
+          <tr><th></th><th>LT</th><th>RT</th></tr>
+          <tr><td>Starts reading at</td><td id="t6start">–</td><td id="t7start">–</td></tr>
+          <tr><td>Registers press at</td><td id="t6act">–</td><td id="t7act">–</td></tr>
+          <tr><td>Time to full press</td><td id="t6full">–</td><td id="t7full">–</td></tr>
+          <tr><td>Time to register</td><td id="t6tact">–</td><td id="t7tact">–</td></tr>
+          <tr><td>Steps seen</td><td id="t6lv">–</td><td id="t7lv">–</td></tr>
+        </table>
+        <div class="lat-stats">Pull a trigger all the way in, then let go.</div>
+      </div>
+    </div>
+    <div class="lat-stats">Button chatter (re-press within 30 ms of release): <span id="chatter">0</span></div>
+    <p class="note">A browser can't see the moment a switch physically closes, so true end-to-end latency needs external hardware. These numbers are best for comparing controllers on the same PC and browser. Reaction times include your own reaction and display lag.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Stick circularity test</h2>
+    <div class="ctrls">
+      <button id="circStart">Start recording</button>
+      <span id="circMsg" class="status">Press start, then slowly roll each stick around its outer edge a few times.</span>
+    </div>
+    <div class="circ-grid">
+      <div class="circ-card">
+        <canvas id="circL" width="400" height="400"></canvas>
+        <div><h3 style="font-size:12px;margin:0 0 4px">Left stick</h3><div class="verdict" id="circVL"></div><div class="lat-stats" id="circSL"></div></div>
+      </div>
+      <div class="circ-card">
+        <canvas id="circR" width="400" height="400"></canvas>
+        <div><h3 style="font-size:12px;margin:0 0 4px">Right stick</h3><div class="verdict" id="circVR"></div><div class="lat-stats" id="circSR"></div></div>
+      </div>
+    </div>
+    <p class="note">Dashed circle = perfect circle. Yellow outline = how far the stick actually reached in each direction. Values above 100% mean the stick reports past full in that direction, which is common at the diagonals.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Button mapping test</h2>
+    <div class="ctrls">
+      <button id="mapStart">Start mapping test</button>
+      <span id="mapNav" hidden class="ctrls">
+        <button id="mapBack">Back</button>
+        <button id="mapSkip">Skip (my controller doesn't have this)</button>
+        <button id="mapCancel">Cancel</button>
+      </span>
+      <button id="mapReset" hidden>Reset to default mapping</button>
+      <span id="mapState" class="status"></span>
+    </div>
+    <div id="mapPrompt" class="map-prompt"></div>
+    <div id="mapProgress" class="status"></div>
+    <div id="mapResult"></div>
+    <p class="note">Walks through every stick, button and trigger, highlighting each one on the drawing. If your controller reports them in a different order from the standard layout, the differences are highlighted and a corrected mapping is saved for this controller (in this browser) and used by every other panel and test.</p>
+  </section>
+  </div>
+
+  <aside class="side">
+    <section class="panel">
+      <h2>Axes</h2>
+      <div id="axes"></div>
+    </section>
+    <section class="panel">
+      <h2>Buttons</h2>
+      <div id="buttons" class="grid-btns"></div>
+    </section>
+    <section class="panel">
+      <h2>Tools</h2>
+      <div class="ctrls">
+        <button id="rumbleWeak">Rumble light</button>
+        <button id="rumbleStrong">Rumble strong</button>
+        <button id="clearTrails">Clear stick trails</button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Stick drift test</h2>
+      <div class="ctrls">
+        <button id="driftStart">Run drift test</button>
+        <button id="driftApply" hidden>Apply suggested deadzone</button>
+      </div>
+      <div id="driftMsg">Lay the controller down, hands off both sticks, then run the test.</div>
+      <div class="drift-grid">
+        <div class="drift-card"><div class="name">Left stick</div><canvas id="driftL" width="260" height="260"></canvas><div class="verdict" id="driftVL"></div><div class="stats" id="driftSL"></div></div>
+        <div class="drift-card"><div class="name">Right stick</div><canvas id="driftR" width="260" height="260"></canvas><div class="verdict" id="driftVR"></div><div class="stats" id="driftSR"></div></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Input log <button id="clearLog" style="float:right;padding:2px 8px;font-size:11px">clear</button></h2>
+      <div id="log"></div>
+    </section>
+  </aside>
+</main>
+
+<script>
+const NAMES = ["A","B","X","Y","LB","RB","LT","RT","Back","Start","LS","RS","Up","Down","Left","Right","Home","Misc"];
+const AXIS_NAMES = ["LX","LY","RX","RY"];
+const $ = id => document.getElementById(id);
+
+let selected = null;          // gamepad index
+let lastButtons = [];
+let trails = { L: [], R: [] };
+let deadzone = 0.08;
+let builtFor = null;          // "index:buttons:axes" signature of the side panels
+
+$("dz").oninput = e => { deadzone = +e.target.value; $("dzVal").textContent = deadzone.toFixed(2);
+  document.querySelectorAll(".stick-dz").forEach(c => c.setAttribute("r", Math.max(2, deadzone * 58))); };
+$("dz").oninput({ target: $("dz") });
+
+function pads() { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean); }
+
+function refreshSelect() {
+  const list = pads();
+  const sel = $("padSelect");
+  sel.innerHTML = list.map(p => `<option value="${p.index}">${p.index}: ${p.id.replace(/</g,"&lt;")}</option>`).join("");
+  sel.hidden = list.length < 2;
+  if (!list.some(p => p.index === selected)) selected = list.length ? list[0].index : null;
+  if (selected !== null) sel.value = selected;
+  const has = selected !== null;
+  $("pad").toggleAttribute("hidden", !has); $("empty").hidden = has;
+  $("status").textContent = has ? `${list.length} controller${list.length > 1 ? "s" : ""} connected` : "No controller detected";
+  $("status").className = "status" + (has ? " ok" : "");
+  lastButtons = []; builtFor = null;
+}
+$("padSelect").onchange = e => { selected = +e.target.value; lastButtons = []; builtFor = null; clearTrails(); };
+
+window.addEventListener("gamepadconnected", e => { log(`Connected: ${e.gamepad.id}`); refreshSelect(); });
+window.addEventListener("gamepaddisconnected", e => { log(`Disconnected: ${e.gamepad.id}`); refreshSelect(); });
+
+function buildPanels(gp) {
+  $("axes").innerHTML = gp.axes.map((_, i) =>
+    `<div class="row"><span>${aname(gp, i)}</span><div class="bar axis"><i id="ax${i}"></i></div><span class="val" id="axv${i}"></span></div>`
+  ).join("") + [6, 7].filter(i => gp.buttons[i]).map(i =>
+    `<div class="row"><span>${bname(gp, i)}</span><div class="bar"><i id="tr${i}" style="left:0"></i></div><span class="val" id="trv${i}"></span></div>`
+  ).join("");
+  $("buttons").innerHTML = gp.buttons.map((_, i) =>
+    `<div class="chip" id="chip${i}" title="${bname(gp, i)}">${bname(gp, i)}<i></i></div>`
+  ).join("");
+  $("meta").textContent = `ID: ${gp.id} · mapping: ${gp.mapping || "non-standard"} · ${gp.buttons.length} buttons · ${gp.axes.length} axes`;
+}
+
+function applyDz(x, y) {
+  const m = Math.hypot(x, y);
+  if (m < deadzone) return [0, 0];
+  return [x, y];
+}
+
+function drawStick(key, gid, x, y, pressed) {
+  const g = $(gid);
+  const [dx, dy] = applyDz(x, y);
+  const dot = g.querySelector(".stick-dot");
+  dot.setAttribute("cx", dx * 42); dot.setAttribute("cy", dy * 42);
+  dot.classList.toggle("on", pressed);
+  const t = trails[key];
+  if (dx || dy) { t.push(`${(x * 42).toFixed(1)},${(y * 42).toFixed(1)}`); if (t.length > 120) t.shift(); }
+  g.querySelector(".stick-trail").setAttribute("points", t.join(" "));
+}
+
+function clearTrails() { trails = { L: [], R: [] }; document.querySelectorAll(".stick-trail").forEach(p => p.setAttribute("points", "")); }
+$("clearTrails").onclick = clearTrails;
+
+function log(msg, cls) {
+  const el = $("log");
+  const d = document.createElement("div");
+  if (cls) d.className = cls;
+  d.textContent = `${new Date().toLocaleTimeString()}  ${msg}`;
+  el.prepend(d);
+  while (el.children.length > 200) el.lastChild.remove();
+}
+$("clearLog").onclick = () => $("log").innerHTML = "";
+
+function rumble(strong) {
+  const gp = pads().find(p => p.index === selected);
+  if (!gp) return;
+  const act = gp.vibrationActuator;
+  if (act && act.playEffect) {
+    act.playEffect(act.type || "dual-rumble", { duration: 600, strongMagnitude: strong ? 1 : 0.2, weakMagnitude: strong ? 1 : 0.6 })
+      .catch(err => log("Rumble failed: " + err.message));
+  } else if (gp.hapticActuators && gp.hapticActuators[0]) {
+    gp.hapticActuators[0].pulse(strong ? 1 : 0.4, 600);
+  } else log("Rumble not supported by this controller/browser");
+}
+$("rumbleWeak").onclick = () => rumble(false);
+$("rumbleStrong").onclick = () => rumble(true);
+
+// ---- Stick drift test ----
+// Phase 1: 2s countdown so the user can let go. Phase 2: sample both sticks for 4s at rest.
+const DRIFT_WAIT = 2000, DRIFT_SAMPLE = 4000, DRIFT_RANGE = 0.25; // scatter plot shows ±0.25
+let drift = null;            // { phase, t0, L: [[x,y]...], R: [...] }
+let suggestedDz = null;
+
+function drawScatter(canvasId, pts, maxMag) {
+  const c = $(canvasId), ctx = c.getContext("2d"), s = c.width, h = s / 2, k = h / DRIFT_RANGE;
+  ctx.clearRect(0, 0, s, s);
+  ctx.strokeStyle = "#2c333d"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(h, 0); ctx.lineTo(h, s); ctx.moveTo(0, h); ctx.lineTo(s, h); ctx.stroke();
+  // reference rings at 0.05 and 0.1
+  ctx.setLineDash([4, 4]);
+  [0.05, 0.1, 0.2].forEach(r => { ctx.beginPath(); ctx.arc(h, h, r * k, 0, Math.PI * 2); ctx.stroke(); });
+  ctx.setLineDash([]);
+  // current deadzone
+  ctx.strokeStyle = "#7c8794"; ctx.beginPath(); ctx.arc(h, h, Math.min(deadzone, DRIFT_RANGE) * k, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "rgba(245,196,81,.55)";
+  pts.forEach(([x, y]) => {
+    const px = h + Math.max(-DRIFT_RANGE, Math.min(DRIFT_RANGE, x)) * k;
+    const py = h + Math.max(-DRIFT_RANGE, Math.min(DRIFT_RANGE, y)) * k;
+    ctx.fillRect(px - 2, py - 2, 4, 4);
+  });
+  if (maxMag != null) {
+    ctx.strokeStyle = "#ff6b6b"; ctx.beginPath(); ctx.arc(h, h, Math.min(maxMag, DRIFT_RANGE) * k, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.fillStyle = "#7c8794"; ctx.font = "16px system-ui";
+  ctx.fillText("±" + DRIFT_RANGE, 6, 18);
+}
+
+function analyse(pts) {
+  if (!pts.length) return null;
+  const n = pts.length;
+  const mx = pts.reduce((a, p) => a + p[0], 0) / n, my = pts.reduce((a, p) => a + p[1], 0) / n;
+  const mags = pts.map(([x, y]) => Math.hypot(x, y));
+  const max = Math.max(...mags);
+  const jitter = Math.sqrt(pts.reduce((a, [x, y]) => a + (x - mx) ** 2 + (y - my) ** 2, 0) / n);
+  const verdict = max < 0.05 ? ["good", "No drift"] : max < 0.12 ? ["slight", "Slight drift"] : ["bad", "Drift detected"];
+  return { n, mx, my, offset: Math.hypot(mx, my), max, jitter, verdict };
+}
+
+function showResult(key, r) {
+  drawScatter("drift" + key, drift[key], r ? r.max : null);
+  const v = $("driftV" + key), s = $("driftS" + key);
+  if (!r) { v.textContent = "No data"; v.className = "verdict"; s.textContent = ""; return; }
+  v.textContent = r.verdict[1]; v.className = "verdict " + r.verdict[0];
+  s.innerHTML = `rest X  ${r.mx >= 0 ? " " : ""}${r.mx.toFixed(3)}<br>rest Y  ${r.my >= 0 ? " " : ""}${r.my.toFixed(3)}<br>max off ${r.max.toFixed(3)}<br>jitter  ${r.jitter.toFixed(3)}`;
+}
+
+$("driftStart").onclick = () => {
+  if (selected === null) { $("driftMsg").textContent = "Connect a controller first."; return; }
+  drift = { phase: "wait", t0: performance.now(), L: [], R: [] };
+  $("driftStart").disabled = true; $("driftApply").hidden = true;
+  ["L", "R"].forEach(k => { $("driftV" + k).textContent = ""; $("driftS" + k).textContent = ""; drawScatter("drift" + k, [], null); });
+};
+
+$("driftApply").onclick = () => {
+  if (suggestedDz == null) return;
+  $("dz").value = suggestedDz; $("dz").oninput({ target: $("dz") });
+  log(`Deadzone set to ${suggestedDz.toFixed(2)} from drift test`);
+};
+
+function driftTick(gp) {
+  if (!drift) return;
+  const el = $("driftMsg"), now = performance.now(), t = now - drift.t0;
+  el.className = "active";
+  if (drift.phase === "wait") {
+    el.textContent = `Let go of the sticks… starting in ${Math.ceil((DRIFT_WAIT - t) / 1000)}`;
+    if (t >= DRIFT_WAIT) { drift.phase = "sample"; drift.t0 = now; }
+    return;
+  }
+  const ax = gp.axes;
+  drift.L.push([ax[0] || 0, ax[1] || 0]);
+  if (ax.length >= 4) drift.R.push([ax[2] || 0, ax[3] || 0]);
+  el.textContent = `Measuring… ${Math.ceil((DRIFT_SAMPLE - t) / 1000)}s — don't touch the sticks`;
+  if (drift.L.length % 6 === 0) { drawScatter("driftL", drift.L, null); drawScatter("driftR", drift.R, null); }
+  if (t >= DRIFT_SAMPLE) {
+    const rL = analyse(drift.L), rR = analyse(drift.R);
+    showResult("L", rL); showResult("R", rR);
+    const worst = Math.max(rL ? rL.max : 0, rR ? rR.max : 0);
+    suggestedDz = Math.min(0.3, Math.ceil((worst + 0.02) * 100) / 100);
+    el.className = "";
+    el.textContent = `Done (${rL ? rL.n : 0} samples). Suggested deadzone: ${suggestedDz.toFixed(2)}. Red ring = furthest the stick wandered at rest.`;
+    $("driftApply").hidden = false; $("driftStart").disabled = false;
+    log(`Drift test — L max ${rL ? rL.max.toFixed(3) : "n/a"}, R max ${rR ? rR.max.toFixed(3) : "n/a"}`);
+    drift = null;
+  }
+}
+drawScatter("driftL", [], null); drawScatter("driftR", [], null);
+
+// ---- Latency & timing ----
+// A separate fast poll (setInterval ~1-4 ms) so timing isn't tied to the 60 Hz draw loop.
+// Event times use gamepad.timestamp (when the browser received the report) where available.
+const lat = {
+  prev: null,              // { ts, buttons: [bool] }
+  intervals: [],           // recent ms between new reports
+  lastRelease: [],         // per-button release timestamp, for chatter detection
+  chatter: 0,
+  react: { state: "idle", results: [], timer: null, flashAt: null },
+  trig: { 6: null, 7: null },
+};
+const ROUNDS = 5;
+
+function fastPoll() {
+  if (selected === null) return;
+  const gp = getPad();
+  if (!gp) return;
+  const ts = gp.timestamp || performance.now();
+  const p = lat.prev;
+  if (p && ts === p.ts) return;                 // no new report since last poll
+  if (p) {
+    const dt = ts - p.ts;
+    if (dt > 0 && dt < 100) { lat.intervals.push(dt); if (lat.intervals.length > 400) lat.intervals.shift(); }
+  }
+  const pressed = gp.buttons.map(b => b.pressed);
+  if (p) pressed.forEach((on, i) => {
+    if (on && !p.buttons[i]) onFastPress(i, ts, bname(gp, i));
+    if (!on && p.buttons[i]) lat.lastRelease[i] = ts;
+  });
+  [6, 7].forEach(i => gp.buttons[i] && trackTrigger(i, gp.buttons[i], ts));
+  lat.prev = { ts, buttons: pressed };
+}
+setInterval(fastPoll, 1);
+
+function onFastPress(i, ts, name) {
+  const rel = lat.lastRelease[i];
+  if (rel != null && ts - rel < 30) {
+    lat.chatter++;
+    log(`Possible chatter: ${name} re-pressed ${(ts - rel).toFixed(1)} ms after release`);
+  }
+  reactPress(ts);
+}
+
+// Reaction test: random 1-3 s wait, box turns green, press any button.
+function setReact(cls, text) { const b = $("reactBox"); b.className = "react " + cls; b.textContent = text; }
+function startRound() {
+  const r = lat.react;
+  if (r.state !== "idle") return;
+  if (selected === null) { setReact("", "Connect a controller first"); return; }
+  if (r.results.length >= ROUNDS) r.results = [];
+  r.state = "wait"; r.flashAt = null;
+  setReact("wait", `Round ${r.results.length + 1}/${ROUNDS} — wait for green…`);
+  r.timer = setTimeout(() => {
+    r.state = "go"; setReact("go", "PRESS!");
+    requestAnimationFrame(t => { r.flashAt = t; });  // frame in which green is drawn
+  }, 1000 + Math.random() * 2000);
+  showReactStats();
+}
+function reactPress(ts) {
+  const r = lat.react;
+  if (r.state === "wait") {
+    clearTimeout(r.timer); r.state = "idle";
+    setReact("early", "Too early! Click to retry this round");
+  } else if (r.state === "go" && r.flashAt != null) {
+    let ms = ts - r.flashAt;
+    if (ms < 0) ms = performance.now() - r.flashAt;
+    r.results.push(ms); r.state = "idle";
+    showReactStats();
+    if (r.results.length < ROUNDS) { setReact("", `${ms.toFixed(0)} ms`); setTimeout(startRound, 900); }
+    else setReact("", "Done — click to run again");
+  }
+}
+function showReactStats() {
+  const res = lat.react.results;
+  if (!res.length) { $("reactStats").textContent = ""; return; }
+  const avg = res.reduce((a, b) => a + b, 0) / res.length;
+  $("reactStats").innerHTML = res.map((v, i) => `#${i + 1} ${v.toFixed(0)} ms`).join(" · ") +
+    `<br>avg ${avg.toFixed(0)} ms · best ${Math.min(...res).toFixed(0)} ms`;
+}
+$("reactBox").onclick = startRound;
+
+// Trigger tracking: one "pull" runs from first non-zero value back to zero.
+function trackTrigger(i, b, ts) {
+  const v = b.value;
+  let t = lat.trig[i];
+  if (!t || t.done) {
+    if (v <= 0) return;
+    t = lat.trig[i] = { t0: ts, first: v, act: null, tAct: null, tFull: null, max: v, levels: new Set([v]), done: false };
+  }
+  t.levels.add(v); t.max = Math.max(t.max, v);
+  if (b.pressed && t.act == null) { t.act = v; t.tAct = ts; }
+  if (v >= 0.99 && t.tFull == null) t.tFull = ts;
+  if (v <= 0) { t.done = true; showTrigger(i, t); }
+}
+function showTrigger(i, t) {
+  const pct = v => v == null ? "–" : (v * 100).toFixed(0) + "%";
+  const ms = (a, b) => a == null ? "not reached" : (a - b).toFixed(0) + " ms";
+  $(`t${i}start`).textContent = pct(t.first);
+  $(`t${i}act`).textContent = t.act == null ? "never" : pct(t.act);
+  $(`t${i}full`).textContent = t.tFull == null ? `max ${pct(t.max)}` : ms(t.tFull, t.t0);
+  $(`t${i}tact`).textContent = t.tAct == null ? "–" : ms(t.tAct, t.t0);
+  $(`t${i}lv`).textContent = t.levels.size - 1; // minus the final 0
+}
+
+let lastRateUpdate = 0;
+function updateRate(now) {
+  if (now - lastRateUpdate < 250) return;
+  lastRateUpdate = now;
+  $("chatter").textContent = lat.chatter;
+  const iv = lat.intervals;
+  if (iv.length < 20) return;
+  const s = [...iv].sort((a, b) => a - b);
+  const med = s[Math.floor(s.length / 2)];
+  $("rateHz").innerHTML = `${Math.round(1000 / med)} <small>Hz</small>`;
+  $("rateStats").innerHTML = `interval min ${s[0].toFixed(1)} · median ${med.toFixed(1)} · max ${s[s.length - 1].toFixed(1)} ms<br>${s.length} samples · browsers cap this around 250 Hz`;
+}
+
+// ---- Stick circularity ----
+// Split the circle into 72 slices of 5°. For each slice keep the furthest the stick reached.
+// A perfect stick reaches 1.0 in every slice; error = average |reach − 1| across slices.
+const CIRC_BINS = 72, CIRC_MIN_R = 0.3, CIRC_NEED = 0.9;
+const circ = { active: false, L: null, R: null };
+function circReset() {
+  ["L", "R"].forEach(k => circ[k] = { reach: new Array(CIRC_BINS).fill(0), pts: [] });
+}
+circReset();
+
+function circSample(key, x, y) {
+  const r = Math.hypot(x, y);
+  if (r < CIRC_MIN_R) return;
+  const a = (Math.atan2(y, x) + 2 * Math.PI) % (2 * Math.PI);
+  const b = Math.floor(a / (2 * Math.PI) * CIRC_BINS) % CIRC_BINS;
+  const c = circ[key];
+  if (r > c.reach[b]) c.reach[b] = r;
+  c.pts.push([x, y]); if (c.pts.length > 4000) c.pts.shift();
+}
+
+function circScore(c) {
+  const filled = c.reach.filter(r => r > 0);
+  const coverage = filled.length / CIRC_BINS;
+  if (!filled.length) return { coverage };
+  const err = filled.reduce((a, r) => a + Math.abs(r - 1), 0) / filled.length * 100;
+  return { coverage, err, min: Math.min(...filled), max: Math.max(...filled) };
+}
+
+function circDraw(key) {
+  const cv = $("circ" + key), ctx = cv.getContext("2d"), s = cv.width, h = s / 2, k = h / 1.25; // view ±1.25
+  const c = circ[key];
+  ctx.clearRect(0, 0, s, s);
+  ctx.strokeStyle = "#2c333d"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(h, 0); ctx.lineTo(h, s); ctx.moveTo(0, h); ctx.lineTo(s, h); ctx.stroke();
+  ctx.setLineDash([6, 5]); ctx.strokeStyle = "#3ddc97"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(h, h, k, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "rgba(216,222,230,.18)";
+  c.pts.forEach(([x, y]) => ctx.fillRect(h + x * k - 1, h + y * k - 1, 2, 2));
+  // outline through the furthest point of each filled slice
+  ctx.strokeStyle = "#f5c451"; ctx.lineWidth = 2.5; ctx.beginPath();
+  let started = false;
+  for (let i = 0; i <= CIRC_BINS; i++) {
+    const r = c.reach[i % CIRC_BINS];
+    if (!r) { started = false; continue; }
+    const a = (i % CIRC_BINS + 0.5) / CIRC_BINS * 2 * Math.PI;
+    const px = h + Math.cos(a) * r * k, py = h + Math.sin(a) * r * k;
+    started ? ctx.lineTo(px, py) : ctx.moveTo(px, py); started = true;
+  }
+  ctx.stroke();
+}
+
+function circShow(key) {
+  circDraw(key);
+  const sc = circScore(circ[key]), v = $("circV" + key), st = $("circS" + key);
+  const cov = `coverage ${(sc.coverage * 100).toFixed(0)}%`;
+  if (sc.err == null) { v.textContent = ""; v.className = "verdict"; st.textContent = cov; return; }
+  st.innerHTML = `${cov}<br>avg error ${sc.err.toFixed(1)}%<br>min reach ${(sc.min * 100).toFixed(0)}%<br>max reach ${(sc.max * 100).toFixed(0)}%`;
+  if (sc.coverage < CIRC_NEED) { v.textContent = "Keep rolling…"; v.className = "verdict"; return; }
+  const [cls, txt] = sc.err < 6 ? ["good", "Very round"] : sc.err < 12 ? ["slight", "Normal"] : ["bad", "Poor circularity"];
+  v.textContent = `${txt} (${sc.err.toFixed(1)}%)`; v.className = "verdict " + cls;
+}
+
+$("circStart").onclick = () => {
+  if (circ.active) {
+    circ.active = false; $("circStart").textContent = "Start recording";
+    $("circMsg").textContent = "Stopped. Press start to record again.";
+    const s = ["L", "R"].map(k => circScore(circ[k]));
+    log(`Circularity — L ${s[0].err != null ? s[0].err.toFixed(1) + "%" : "n/a"}, R ${s[1].err != null ? s[1].err.toFixed(1) + "%" : "n/a"}`);
+  } else {
+    if (selected === null) { $("circMsg").textContent = "Connect a controller first."; return; }
+    circReset(); circ.active = true; $("circStart").textContent = "Stop";
+    $("circMsg").textContent = "Recording — roll each stick slowly around its outer edge 2–3 times.";
+  }
+  ["L", "R"].forEach(circShow);
+};
+["L", "R"].forEach(circShow);
+let circLastDraw = 0;
+
+// ---- Button mapping ----
+// A mapping turns a controller's raw button/axis numbers into the standard layout
+// (A=0, B=1 … Home=16, LX/LY/RX/RY = axes 0-3). Saved per controller ID in localStorage.
+// Entry shapes: {b: rawButton} | {a: rawAxis, sign, base} (analog trigger) | {a: rawAxis, eq} (D-pad hat value)
+// Stick entries: {a: rawAxis, sign}.
+const MAP_STEPS = [
+  { kind: "axis", i: 0, text: "Push the LEFT stick to the RIGHT", sel: "#stickL .stick-ring" },
+  { kind: "axis", i: 1, text: "Push the LEFT stick DOWN", sel: "#stickL .stick-ring" },
+  { kind: "axis", i: 2, text: "Push the RIGHT stick to the RIGHT", sel: "#stickR .stick-ring" },
+  { kind: "axis", i: 3, text: "Push the RIGHT stick DOWN", sel: "#stickR .stick-ring" },
+  ...[["A", "bottom face button"], ["B", "right face button"], ["X", "left face button"], ["Y", "top face button"],
+      ["LB", "left bumper"], ["RB", "right bumper"], ["LT", "left trigger"], ["RT", "right trigger"],
+      ["Back", "Back / Select / Share / View"], ["Start", "Start / Options / Menu"],
+      ["LS", "click the LEFT stick in"], ["RS", "click the RIGHT stick in"],
+      ["Up", "D-pad up"], ["Down", "D-pad down"], ["Left", "D-pad left"], ["Right", "D-pad right"],
+      ["Home", "Home / Guide / PS button"]].map(([n, d], i) => ({
+    kind: "button", i, text: `Press ${n} (${d})`,
+    sel: i === 6 ? "#trigBgL" : i === 7 ? "#trigBgR" : i === 10 ? "#stickL .stick-ring" : i === 11 ? "#stickR .stick-ring" : `.b[data-b="${i}"]`,
+  })),
+];
+let mapVersion = 0;
+const mapCache = {};
+function mapKey(id) { return "ctmap:" + id; }
+function loadMap(id) {
+  if (!(id in mapCache)) { try { mapCache[id] = JSON.parse(localStorage.getItem(mapKey(id))); } catch { mapCache[id] = null; } }
+  return mapCache[id];
+}
+function saveMap(id, m) {
+  mapCache[id] = m;
+  try { m ? localStorage.setItem(mapKey(id), JSON.stringify(m)) : localStorage.removeItem(mapKey(id)); } catch {}
+  mapVersion++; builtFor = null; lastButtons = []; lat.prev = null; clearTrails();
+  showMapState();
+}
+
+function bname(gp, i) { return (gp.btnNames && gp.btnNames[i]) || NAMES[i] || "B" + i; }
+function aname(gp, i) { return (gp.axisNames && gp.axisNames[i]) || AXIS_NAMES[i] || "Axis " + i; }
+
+function mappedButton(raw, e) {
+  if (!e) return { pressed: false, value: 0 };
+  if (e.b != null) { const b = raw.buttons[e.b]; return b ? { pressed: b.pressed, value: b.value } : { pressed: false, value: 0 }; }
+  const v = raw.axes[e.a]; if (v == null) return { pressed: false, value: 0 };
+  if (e.eq != null) { const on = Math.abs(v - e.eq) < 0.05; return { pressed: on, value: on ? 1 : 0 }; }
+  const span = e.sign > 0 ? 1 - e.base : 1 + e.base;
+  const val = Math.max(0, Math.min(1, e.sign * (v - e.base) / (span || 1)));
+  return { pressed: val > 0.12, value: val };
+}
+
+// Returns the selected controller in standard layout (raw if no mapping is saved).
+function getPad() {
+  if (selected === null) return null;
+  const raw = navigator.getGamepads()[selected];
+  if (!raw) return null;
+  const m = loadMap(raw.id);
+  if (!m) return raw;
+  const usedB = new Set(), usedA = new Set();
+  const buttons = [];
+  for (let i = 0; i < 17; i++) {
+    const e = m.buttons[i];
+    if (e) e.b != null ? usedB.add(e.b) : usedA.add(e.a);
+    buttons.push(mappedButton(raw, e));
+  }
+  const axes = [0, 1, 2, 3].map(i => { const e = m.axes[i]; if (!e) return 0; usedA.add(e.a); return (raw.axes[e.a] || 0) * e.sign; });
+  const btnNames = [], axisNames = [];
+  raw.buttons.forEach((b, i) => { if (!usedB.has(i)) { btnNames[buttons.length] = "B" + i; buttons.push({ pressed: b.pressed, value: b.value }); } });
+  raw.axes.forEach((v, i) => { if (!usedA.has(i)) { axisNames[axes.length] = "Axis " + i; axes.push(v); } });
+  return { id: raw.id, index: raw.index, mapping: "custom (from mapping test)", timestamp: raw.timestamp,
+           buttons, axes, btnNames, axisNames, vibrationActuator: raw.vibrationActuator, hapticActuators: raw.hapticActuators };
+}
+
+// Wizard state
+let mapRun = null; // { step, phase: 'settle'|'release'|'listen', t0, baseAxes, baseBtns, result:{buttons:[], axes:[]} }
+
+function setTarget(sel) {
+  document.querySelectorAll(".target").forEach(e => e.classList.remove("target"));
+  if (sel) document.querySelectorAll(sel).forEach(e => e.classList.add("target"));
+}
+
+function mapStart() {
+  const raw = selected !== null ? navigator.getGamepads()[selected] : null;
+  if (!raw) { $("mapPrompt").textContent = "Connect a controller first."; return; }
+  mapRun = { step: 0, phase: "settle", t0: performance.now(), result: { buttons: [], axes: [] } };
+  $("mapStart").hidden = true; $("mapNav").hidden = false; $("mapResult").innerHTML = "";
+  $("mapPrompt").textContent = "Hands off the controller…";
+}
+function mapStop(msg) {
+  mapRun = null; setTarget(null);
+  $("mapStart").hidden = false; $("mapNav").hidden = true; $("mapProgress").textContent = "";
+  $("mapPrompt").textContent = msg || "";
+}
+function mapAdvance(entry) {
+  const s = MAP_STEPS[mapRun.step];
+  (s.kind === "axis" ? mapRun.result.axes : mapRun.result.buttons)[s.i] = entry;
+  mapRun.step++; mapRun.phase = "release";
+  if (mapRun.step >= MAP_STEPS.length) mapFinish();
+}
+function mapFinish() {
+  const raw = navigator.getGamepads()[selected];
+  const res = mapRun.result;
+  const isStd = MAP_STEPS.every(s => {
+    const e = (s.kind === "axis" ? res.axes : res.buttons)[s.i];
+    if (!e) return true;
+    return s.kind === "axis" ? e.a === s.i && e.sign === 1 : e.b === s.i;
+  });
+  // Rows for the results table
+  const rows = MAP_STEPS.map(s => {
+    const e = (s.kind === "axis" ? res.axes : res.buttons)[s.i];
+    const label = s.kind === "axis" ? AXIS_NAMES[s.i] : NAMES[s.i];
+    const got = !e ? "skipped" : e.b != null ? `button ${e.b}` : e.eq != null ? `axis ${e.a} = ${e.eq.toFixed(2)}` : `axis ${e.a} ${e.sign > 0 ? "+" : "−"}`;
+    const std = s.kind === "axis" ? `axis ${s.i} +` : `button ${s.i}`;
+    const diff = e && got !== std;
+    return `<tr${diff ? ' class="diff"' : ""}><td>${label}</td><td>${got}</td><td>${std}</td></tr>`;
+  }).join("");
+  $("mapResult").innerHTML = `<table class="trig maptable"><tr><th>Input</th><th>Your controller</th><th>Standard</th></tr>${rows}</table>`;
+  const skipped = MAP_STEPS.filter(s => !(s.kind === "axis" ? res.axes : res.buttons)[s.i]).length;
+  if (isStd) {
+    saveMap(raw.id, null);
+    mapStop(`Matches the standard layout${skipped ? ` (${skipped} skipped)` : ""} — no remapping needed.`);
+    log("Mapping test: controller matches standard layout");
+  } else {
+    saveMap(raw.id, res);
+    mapStop("Differences found (highlighted). Mapping saved and applied for this controller.");
+    log("Mapping test: custom mapping saved");
+  }
+}
+
+function mapTick(raw) {
+  if (!mapRun) return;
+  const now = performance.now();
+  const s = MAP_STEPS[mapRun.step];
+  $("mapProgress").textContent = `Step ${mapRun.step + 1} of ${MAP_STEPS.length}`;
+  if (mapRun.phase === "settle") {             // capture resting values once, hands off
+    if (now - mapRun.t0 < 800) return;
+    mapRun.baseAxes = [...raw.axes];
+    mapRun.baseBtns = raw.buttons.map(b => b.pressed); // ignore buttons stuck "on" at rest
+    mapRun.phase = "release";
+  }
+  const restingNow = raw.buttons.every((b, i) => !b.pressed || mapRun.baseBtns[i]) &&
+                     raw.axes.every((v, i) => Math.abs(v - (mapRun.baseAxes[i] ?? v)) < 0.3);
+  if (mapRun.phase === "release") {
+    setTarget(s.sel);
+    $("mapPrompt").textContent = restingNow ? s.text : "Let go…";
+    if (restingNow) mapRun.phase = "listen";
+    return;
+  }
+  // listen
+  if (s.kind === "button") {
+    const bi = raw.buttons.findIndex((b, i) => b.pressed && !mapRun.baseBtns[i]);
+    if (bi >= 0) return mapAdvance({ b: bi });
+  }
+  let best = -1, bestD = 0;
+  raw.axes.forEach((v, i) => { const d = v - mapRun.baseAxes[i]; if (Math.abs(d) > Math.abs(bestD)) { bestD = d; best = i; } });
+  const need = s.kind === "axis" ? 0.6 : 0.5;
+  if (best < 0 || Math.abs(bestD) < need) return;
+  if (s.kind === "axis") return mapAdvance({ a: best, sign: Math.sign(bestD) });
+  const base = mapRun.baseAxes[best];
+  if (s.i === 6 || s.i === 7) return mapAdvance({ a: best, sign: Math.sign(bestD), base });
+  // Other buttons reported on an axis are usually a D-pad "hat": each direction is one exact value.
+  // Wait for the value to settle so we don't record a mid-transition reading.
+  const v = raw.axes[best];
+  if (mapRun.hatV != null && Math.abs(v - mapRun.hatV) < 0.01 && now - mapRun.hatT > 60) { mapRun.hatV = null; return mapAdvance({ a: best, eq: v }); }
+  if (mapRun.hatV == null || Math.abs(v - mapRun.hatV) >= 0.01) { mapRun.hatV = v; mapRun.hatT = now; }
+}
+
+function showMapState() {
+  const raw = selected !== null ? navigator.getGamepads()[selected] : null;
+  const m = raw && loadMap(raw.id);
+  $("mapState").textContent = !raw ? "" : m ? "Using a custom mapping for this controller." : "Using the browser's default mapping.";
+  $("mapReset").hidden = !m;
+}
+
+$("mapStart").onclick = mapStart;
+$("mapSkip").onclick = () => { if (mapRun && mapRun.phase !== "settle") mapAdvance(null); };
+$("mapBack").onclick = () => { if (mapRun && mapRun.step > 0) { mapRun.step--; mapRun.phase = "release"; } };
+$("mapCancel").onclick = () => mapStop("Cancelled — mapping unchanged.");
+$("mapReset").onclick = () => { const raw = navigator.getGamepads()[selected]; if (raw) { saveMap(raw.id, null); $("mapResult").innerHTML = ""; log("Mapping reset to default"); } };
+
+function frame(now) {
+  const rawPad = selected !== null ? navigator.getGamepads()[selected] : null;
+  if (rawPad) mapTick(rawPad);
+  if (rawPad && builtFor === null) showMapState();
+  const gp = getPad();
+  updateRate(now || performance.now());
+  if (gp) {
+    driftTick(gp);
+    if (circ.active) {
+      circSample("L", gp.axes[0] || 0, gp.axes[1] || 0);
+      if (gp.axes.length >= 4) circSample("R", gp.axes[2] || 0, gp.axes[3] || 0);
+      if (now - circLastDraw > 100) { circLastDraw = now; circShow("L"); circShow("R"); }
+    }
+    const sig = `${gp.index}:${gp.buttons.length}:${gp.axes.length}:${mapVersion}`;
+    if (builtFor !== sig) { buildPanels(gp); builtFor = sig; }
+
+    gp.buttons.forEach((b, i) => {
+      const pressed = b.pressed || b.value > 0.5;
+      const svgEl = document.querySelector(`.b[data-b="${i}"]`);
+      if (svgEl) { svgEl.classList.toggle("on", pressed); const l = svgEl.nextElementSibling; if (l && l.classList.contains("lbl")) l.classList.toggle("on", pressed); }
+      const chip = $("chip" + i);
+      if (chip) { chip.classList.toggle("on", pressed); chip.firstElementChild.style.height = (b.value * 100) + "%"; }
+      if (pressed !== !!lastButtons[i]) log(`${bname(gp, i)} ${pressed ? "pressed" : "released"}${b.value && b.value < 1 ? ` (${b.value.toFixed(2)})` : ""}`, pressed ? "press" : "");
+      lastButtons[i] = pressed;
+    });
+
+    gp.axes.forEach((v, i) => {
+      const bar = $("ax" + i); if (!bar) return;
+      const pct = Math.abs(v) * 50;
+      bar.style.left = (v < 0 ? 50 - pct : 50) + "%"; bar.style.width = pct + "%";
+      $("axv" + i).textContent = v.toFixed(3);
+    });
+
+    [6, 7].forEach(i => {
+      const b = gp.buttons[i]; if (!b) return;
+      const bar = $("tr" + i); if (bar) { bar.style.width = (b.value * 100) + "%"; $("trv" + i).textContent = b.value.toFixed(3); }
+      $(i === 6 ? "trigL" : "trigR").setAttribute("width", b.value * 120);
+    });
+
+    const ax = gp.axes, bt = gp.buttons;
+    drawStick("L", "stickL", ax[0] || 0, ax[1] || 0, bt[10] && bt[10].pressed);
+    drawStick("R", "stickR", ax[2] || 0, ax[3] || 0, bt[11] && bt[11].pressed);
+  } else if (pads().length) {
+    refreshSelect(); // Chrome sometimes exposes pads without firing gamepadconnected
+  }
+  requestAnimationFrame(frame);
+}
+refreshSelect();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
