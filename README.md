@@ -16,6 +16,10 @@ Drift, circularity, latency and button mapping tests in a single HTML file. No i
 ![JavaScript](https://img.shields.io/badge/Vanilla%20JS-F7DF1E?logo=javascript&logoColor=black)
 ![Gamepad API](https://img.shields.io/badge/Gamepad%20API-1a1f26?logo=googlechrome&logoColor=white)
 
+<br>
+
+[![Try it live](https://img.shields.io/badge/%E2%96%B6%20Try%20it%20live-jewaldt27.github.io-3ddc97?style=for-the-badge)](https://jewaldt27.github.io/StickCheck---Controller-Testing/)
+
 [Quick start](#-quick-start) · [Features](#-features) · [The tests](#-the-tests) · [Browser support](#-browser-support) · [FAQ](#-faq)
 
 <br>
@@ -28,17 +32,17 @@ Drift, circularity, latency and button mapping tests in a single HTML file. No i
 
 ## ⚡ Quick start
 
-```bash
-git clone https://github.com/JEwaldt27/StickCheck---Controller-Testing.git
-cd StickCheck---Controller-Testing
-# then just open index.html in Chrome or Edge
-```
-
 1. 🔌 **Plug in** a controller over USB or pair it over Bluetooth.
-2. 🌐 **Open** `index.html` in your browser.
+2. 🌐 **Open** **[StickCheck](https://jewaldt27.github.io/StickCheck---Controller-Testing/)** in Chrome or Edge.
 3. 👆 **Press any button.** Browsers only show a controller to a page after it sends an input.
 
-That's it. No server, no `npm install`, nothing to configure.
+That's it. Nothing to install, nothing to configure.
+
+**Prefer to run it offline?** Clone the repo and open `index.html`. It works straight from your disk:
+
+```bash
+git clone https://github.com/JEwaldt27/StickCheck---Controller-Testing.git
+```
 
 ---
 
@@ -140,17 +144,7 @@ If anything differs, a corrected mapping is saved for that controller in your br
 | <img src="https://img.shields.io/badge/-Firefox-FF7139?logo=firefoxbrowser&logoColor=white"> | ✅ | ✅ | ⚠️ limited |
 | <img src="https://img.shields.io/badge/-Safari-000000?logo=safari&logoColor=white"> | ✅ | ✅ | ⚠️ limited |
 
-Developed and tested in Chromium. Firefox and Safari support the Gamepad API but have patchier vibration support. Xbox and PlayStation controllers map cleanly in Chromium browsers. For anything else, run the [button mapping test](#-the-tests).
-
----
-
-## 🚀 Host it free on GitHub Pages
-
-Because the whole app is `index.html` at the repo root:
-
-1. Go to **Settings → Pages** in your GitHub repository.
-2. Under **Build and deployment**, set **Source** to *Deploy from a branch*, then choose `main` and `/ (root)`.
-3. It will be live at `https://jewaldt27.github.io/StickCheck---Controller-Testing/` in a minute or two. 🎉
+Works best in Chrome or Edge. Firefox and Safari support controllers too, but their vibration support is patchier. Xbox and PlayStation controllers map cleanly in Chromium browsers. For anything else, run the [button mapping test](#-the-tests).
 
 ---
 
@@ -177,7 +171,7 @@ Browsers read controllers at about 250 Hz at most, so anything faster shows as r
 <details>
 <summary><b>Where is my button mapping stored?</b></summary>
 <br>
-In your browser's local storage, keyed by the controller's ID. It never leaves your machine. It isn't saved when the page is opened from a <code>data:</code> URL.
+In your browser's local storage, keyed by the controller's ID. It never leaves your machine.
 </details>
 
 <details>
