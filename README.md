@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎮 Controller Tester
+# 🎮 StickCheck
 
 **See every button, stick and trigger on your gamepad, live, and find out whether it's actually healthy.**
 
@@ -20,7 +20,7 @@ Drift, circularity, latency and button mapping tests in a single HTML file. No i
 
 <br>
 
-<img src="docs/screenshot.png" alt="Controller Tester showing the live controller view, latency, drift and circularity panels" width="900">
+<img src="docs/screenshot.png" alt="StickCheck showing the live controller view, latency, drift and circularity panels" width="900">
 
 </div>
 
